@@ -1,0 +1,17 @@
+# Dependências
+node_modules/
+
+# Build Next.js
+.next/
+
+# Variáveis locais
+.env.local
+
+# Logs
+npm-debug.log*
+
+# VSCode
+.vscode/
+
+# Mac/Linux
+.DS_Store
