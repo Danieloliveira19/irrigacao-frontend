@@ -13,16 +13,50 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
 import { User, Bell, Globe } from "lucide-react";
 import { useMe } from "@/lib/auth/useMe";
+import { apiErrorMessage } from "@/lib/api/client";
+import { useProperties, useSaveProperty, useUpdateProfile } from "@/lib/api/hooks";
+
+const PREFS_KEY = "irriva_prefs_v1";
+
+type Prefs = {
+  notifications: { irrigationAlerts: boolean; sensorAlerts: boolean; dailySummary: boolean };
+  preferences: { language: string; units: string };
+};
+
+const DEFAULT_PREFS: Prefs = {
+  notifications: { irrigationAlerts: true, sensorAlerts: true, dailySummary: false },
+  preferences: { language: "pt-BR", units: "metric" },
+};
+
+function loadPrefs(): Prefs {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return DEFAULT_PREFS;
+    const parsed = JSON.parse(raw);
+    return {
+      notifications: { ...DEFAULT_PREFS.notifications, ...parsed.notifications },
+      preferences: { ...DEFAULT_PREFS.preferences, ...parsed.preferences },
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
 
 export default function SettingsPage() {
   const { me } = useMe();
+  const { toast } = useToast();
+  const properties = useProperties();
+  const mainProperty = properties.data?.[0];
+  const updateProfile = useUpdateProfile();
+  const saveProperty = useSaveProperty();
 
   const [profile, setProfile] = useState({
     name: "",
     email: "",
-    farmName: "Sítio Boa Esperança",
+    farmName: "",
   });
 
   useEffect(() => {
@@ -35,24 +69,52 @@ export default function SettingsPage() {
     }
   }, [me]);
 
-  const [notifications, setNotifications] = useState({
-    irrigationAlerts: true,
-    sensorAlerts: true,
-    dailySummary: false,
-  });
+  useEffect(() => {
+    if (mainProperty) {
+      setProfile((prev) => ({ ...prev, farmName: mainProperty.name }));
+    }
+  }, [mainProperty]);
 
-  const [preferences, setPreferences] = useState({
-    language: "pt-BR",
-    units: "metric",
-  });
+  const [notifications, setNotifications] = useState(DEFAULT_PREFS.notifications);
+  const [preferences, setPreferences] = useState(DEFAULT_PREFS.preferences);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
+
+  // Notificações e preferências ficam salvas neste navegador
+  useEffect(() => {
+    const p = loadPrefs();
+    setNotifications(p.notifications);
+    setPreferences(p.preferences);
+    setPrefsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!prefsLoaded) return;
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ notifications, preferences }));
+  }, [notifications, preferences, prefsLoaded]);
 
   const canSaveProfile = useMemo(() => {
-    return profile.name.trim().length >= 2 && profile.email.includes("@");
-  }, [profile.name, profile.email]);
+    return profile.name.trim().length >= 2;
+  }, [profile.name]);
 
-  function onSaveProfile() {
-    // por enquanto é só visual (próximo passo: PATCH /users/me)
-    alert("Alterações salvas (mock). Próximo passo: salvar no backend.");
+  const saving = updateProfile.isPending || saveProperty.isPending;
+
+  async function onSaveProfile() {
+    try {
+      if (me && profile.name.trim() !== me.name) {
+        await updateProfile.mutateAsync({ name: profile.name.trim() });
+      }
+      const farmName = profile.farmName.trim();
+      if (farmName.length >= 2) {
+        if (mainProperty && farmName !== mainProperty.name) {
+          await saveProperty.mutateAsync({ id: mainProperty.id, data: { name: farmName } });
+        } else if (!mainProperty) {
+          await saveProperty.mutateAsync({ data: { name: farmName } });
+        }
+      }
+      toast("Alterações salvas", "success");
+    } catch (err) {
+      toast(apiErrorMessage(err), "error");
+    }
   }
 
   return (
@@ -92,9 +154,8 @@ export default function SettingsPage() {
               <Label>E-mail</Label>
               <Input
                 value={profile.email}
-                onChange={(e) =>
-                  setProfile((p) => ({ ...p, email: e.target.value }))
-                }
+                readOnly
+                disabled
                 placeholder="seu@email.com"
               />
             </div>
@@ -114,10 +175,10 @@ export default function SettingsPage() {
           <div className="flex gap-3">
             <Button
               onClick={onSaveProfile}
-              disabled={!canSaveProfile}
+              disabled={!canSaveProfile || saving}
               className="rounded-xl"
             >
-              Salvar alterações
+              {saving ? "Salvando..." : "Salvar alterações"}
             </Button>
           </div>
         </CardContent>
@@ -130,7 +191,10 @@ export default function SettingsPage() {
             <div className="h-9 w-9 rounded-xl bg-emerald-50 flex items-center justify-center">
               <Bell className="h-5 w-5 text-emerald-700" />
             </div>
-            <h2 className="text-lg font-semibold">Notificações</h2>
+            <div>
+              <h2 className="text-lg font-semibold">Notificações</h2>
+              <p className="text-xs text-gray-500">Salvas neste navegador. O envio de avisos chega numa próxima etapa.</p>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -202,7 +266,9 @@ export default function SettingsPage() {
                 }
               >
                 <SelectTrigger className="rounded-xl">
-                  <SelectValue placeholder="Selecione" />
+                  <SelectValue placeholder="Selecione">
+                    {preferences.language === "en-US" ? "English" : "Português (Brasil)"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="pt-BR">Português (Brasil)</SelectItem>
@@ -220,7 +286,9 @@ export default function SettingsPage() {
                 }
               >
                 <SelectTrigger className="rounded-xl">
-                  <SelectValue placeholder="Selecione" />
+                  <SelectValue placeholder="Selecione">
+                    {preferences.units === "imperial" ? "Imperial" : "Métrico (L, °C)"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="metric">Métrico (L, °C)</SelectItem>
@@ -233,4 +301,4 @@ export default function SettingsPage() {
       </Card>
     </div>
   );
-}
+}

@@ -72,15 +72,20 @@ export function SelectTrigger({
 
 export function SelectValue({
   placeholder,
+  children,
 }: {
   placeholder?: string;
+  /** Texto exibido no lugar do value (ex.: nome em vez do id) */
+  children?: React.ReactNode;
 }) {
   const ctx = React.useContext(SelectContext);
   if (!ctx) throw new Error("SelectValue deve ser usado dentro de Select");
 
+  const hasValue = ctx.value !== undefined && ctx.value !== "";
+
   return (
-    <span className={cn(!ctx.value && "text-muted-foreground")}>
-      {ctx.value ?? placeholder}
+    <span className={cn(!hasValue && "text-muted-foreground")}>
+      {hasValue ? children ?? ctx.value : placeholder}
     </span>
   );
 }
@@ -100,7 +105,7 @@ export function SelectContent({
   return (
     <div
       className={cn(
-        "absolute z-50 mt-2 w-full overflow-hidden rounded-xl border border-border bg-white shadow-lg",
+        "absolute z-50 mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-border bg-white shadow-lg",
         className
       )}
     >
@@ -136,4 +141,4 @@ export function SelectItem({
       {children}
     </button>
   );
-}
+}

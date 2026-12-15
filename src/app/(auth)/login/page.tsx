@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api/client";
+import { api, apiErrorMessage } from "@/lib/api/client";
+import { setToken } from "@/lib/auth/session";
 
 type Mode = "login" | "signup";
 
@@ -22,8 +23,8 @@ export default function LoginPage() {
 
   const canSubmit = useMemo(() => {
     const okEmail = email.trim().includes("@");
-    const okPass = senha.trim().length >= 3;
-    const okNome = !isSignup || nome.trim().length >= 3;
+    const okPass = senha.length >= 6;
+    const okNome = !isSignup || nome.trim().length >= 2;
     return okEmail && okPass && okNome;
   }, [email, senha, nome, isSignup]);
 
@@ -32,11 +33,11 @@ export default function LoginPage() {
     setError(null);
 
     if (!canSubmit) {
-      if (isSignup && nome.trim().length < 3) {
+      if (isSignup && nome.trim().length < 2) {
         setError("Informe seu nome completo.");
         return;
       }
-      setError("Informe um e-mail válido e uma senha.");
+      setError("Informe um e-mail válido e uma senha com pelo menos 6 caracteres.");
       return;
     }
 
@@ -52,7 +53,7 @@ export default function LoginPage() {
         const token = res.data?.access_token;
         if (!token) throw new Error("Token não retornou no cadastro.");
 
-        localStorage.setItem("access_token", token);
+        setToken(token);
         router.push("/dashboard");
         return;
       }
@@ -65,14 +66,10 @@ export default function LoginPage() {
       const token = res.data?.access_token;
       if (!token) throw new Error("Token não retornou no login.");
 
-      localStorage.setItem("access_token", token);
+      setToken(token);
       router.push("/dashboard");
     } catch (err: any) {
-      const msg =
-        err?.response?.data?.detail ||
-        err?.message ||
-        "Erro ao autenticar. Tente novamente.";
-      setError(String(msg));
+      setError(apiErrorMessage(err, "Erro ao autenticar. Tente novamente."));
     } finally {
       setLoading(false);
     }
@@ -357,4 +354,4 @@ const S: Record<string, React.CSSProperties> = {
     cursor: "pointer",
     padding: 0,
   },
-};
+};

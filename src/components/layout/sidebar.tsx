@@ -11,7 +11,11 @@ import {
   Radio,
   Settings,
   LogOut,
+  MapPin,
+  Waves,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearSession } from "@/lib/auth/session";
 
 const nav = [
   { href: "/dashboard", label: "Painel", icon: LayoutDashboard },
@@ -19,6 +23,8 @@ const nav = [
   { href: "/catalog", label: "Catálogo", icon: BookOpen },
   { href: "/rules", label: "Regras de Irrigação", icon: Droplets },
   { href: "/events", label: "Histórico", icon: History },
+  { href: "/water", label: "Consumo de Água", icon: Waves },
+  { href: "/properties", label: "Propriedades", icon: MapPin },
   { href: "/sensors", label: "Sensores", icon: Radio },
   { href: "/settings", label: "Configurações", icon: Settings },
 ];
@@ -27,10 +33,14 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const isActive = (href: string) => pathname === href;
+  const queryClient = useQueryClient();
+
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
 
   function handleLogout() {
-    // Amanhã: limpar cookie/token aqui
+    clearSession();
+    queryClient.clear();
     router.push("/login");
   }
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
+import { ME_CACHE_KEY, getToken } from "@/lib/auth/session";
 
 export type Me = {
   id: number;
@@ -9,36 +10,36 @@ export type Me = {
   email: string;
 };
 
-const KEY = "me_cache_v1";
+function readCache(): Me | undefined {
+  if (typeof window === "undefined") return undefined;
+  const cached = localStorage.getItem(ME_CACHE_KEY);
+  if (!cached) return undefined;
+  try {
+    return JSON.parse(cached) as Me;
+  } catch {
+    return undefined;
+  }
+}
 
 export function useMe() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
 
-  async function refresh() {
-    setLoading(true);
-    try {
-      const res = await api.get("/auth/me");
-      setMe(res.data);
-      localStorage.setItem(KEY, JSON.stringify(res.data));
-    } finally {
-      setLoading(false);
-    }
-  }
+  const query = useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const res = await api.get<Me>("/auth/me");
+      localStorage.setItem(ME_CACHE_KEY, JSON.stringify(res.data));
+      return res.data;
+    },
+    // cache local primeiro (pra ficar instantâneo), depois o backend
+    placeholderData: readCache,
+    enabled: typeof window !== "undefined" && !!getToken(),
+    staleTime: 5 * 60 * 1000,
+  });
 
-  useEffect(() => {
-    // tenta cache primeiro (pra ficar instantâneo)
-    const cached = localStorage.getItem(KEY);
-    if (cached) {
-      try {
-        setMe(JSON.parse(cached));
-      } catch {}
-    }
-
-    // depois busca do backend (fonte da verdade)
-    refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return { me, loading, refresh };
+  return {
+    me: query.data ?? null,
+    loading: query.isLoading,
+    refresh: () => qc.invalidateQueries({ queryKey: ["me"] }),
+  };
 }
