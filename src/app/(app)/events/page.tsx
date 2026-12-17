@@ -8,6 +8,7 @@ import { useEvents, useUserPlants, useWaterReport } from "@/lib/api/hooks";
 import type { IrrigationEvent } from "@/lib/api/types";
 import { cropEmoji, formatDateTimeLong, formatDayMonth, reasonLabel } from "@/lib/labels";
 import { Cpu, CloudRain, Droplets, PauseCircle } from "lucide-react";
+import { AccountSimulationBanner, SimulatedBadge } from "@/components/simulation/simulation";
 
 type WeeklyPoint = { label: string; liters: number };
 
@@ -148,6 +149,8 @@ export default function EventsPage() {
         <p className="text-muted-foreground mt-1">Acompanhe todos os eventos de irrigação</p>
       </div>
 
+      <AccountSimulationBanner />
+
       {/* Chart card */}
       <Card className="card">
         <CardContent className="p-6">
@@ -215,6 +218,7 @@ export default function EventsPage() {
                       <div>
                         <div className="font-display font-semibold text-foreground">
                           {plant?.name ?? `Planta #${ev.user_plant_id}`}
+                          {ev.simulated ? <SimulatedBadge className="ml-2 align-middle" /> : null}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {formatDateTimeLong(ev.created_at)}

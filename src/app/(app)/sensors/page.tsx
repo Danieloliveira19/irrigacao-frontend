@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/toast";
 import { ErrorBox, LoadingCards } from "@/components/common/query-state";
 import { PropertyPicker, useSelectedProperty } from "@/components/common/property-picker";
+import { SimulatedBadge, SimulationBanner } from "@/components/simulation/simulation";
 import { cn } from "@/lib/utils";
 import { apiErrorMessage } from "@/lib/api/client";
 import {
@@ -222,6 +223,9 @@ export default function SensorsPage() {
       </div>
 
       {/* Info banner */}
+      {property?.simulation_status ? (
+        <SimulationBanner property={property} />
+      ) : (
       <div className="rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4 text-sky-900">
         <div className="flex items-start gap-3">
           <div className="mt-0.5">
@@ -236,6 +240,7 @@ export default function SensorsPage() {
           </div>
         </div>
       </div>
+      )}
 
       {properties.isError ? <ErrorBox error={properties.error} onRetry={() => properties.refetch()} /> : null}
       {sensors.isError ? <ErrorBox error={sensors.error} onRetry={() => sensors.refetch()} /> : null}
@@ -283,7 +288,10 @@ export default function SensorsPage() {
                       </div>
 
                       <div className="space-y-1">
-                        <div className="font-display font-semibold text-foreground">{s.name}</div>
+                        <div className="font-display font-semibold text-foreground flex items-center gap-2">
+                          {s.name}
+                          {s.simulated ? <SimulatedBadge /> : null}
+                        </div>
                         <div className="text-sm text-muted-foreground">
                           {SENSOR_TYPE_LABELS[s.sensor_type] ?? s.sensor_type} · Última leitura:{" "}
                           {timeAgo(s.last_reading_at)}

@@ -10,6 +10,7 @@ import { useWaterReport } from "@/lib/api/hooks";
 import type { WaterReport, WaterReportItem } from "@/lib/api/types";
 import { formatDayMonth, formatLiters, localIsoDate } from "@/lib/labels";
 import { Download, Info } from "lucide-react";
+import { AccountSimulationBanner } from "@/components/simulation/simulation";
 
 type Period = "7" | "30" | "90" | "month";
 type GroupBy = "day" | "plant" | "zone" | "property";
@@ -183,6 +184,14 @@ export default function WaterPage() {
           </Button>
         </div>
       </div>
+
+      <AccountSimulationBanner />
+      {r && r.irrigations_simulated ? (
+        <p className="text-sm text-amber-800">
+          {r.irrigations_simulated} de {r.irrigations} irrigações deste período são simuladas (
+          {Math.round(r.simulated_liters ?? 0).toLocaleString("pt-BR")} L).
+        </p>
+      ) : null}
 
       {/* Filtros */}
       <div className="flex flex-wrap items-center gap-6">

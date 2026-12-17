@@ -41,4 +41,9 @@ export const endpoints = {
   sensors: (propertyId: number) => `/properties/${propertyId}/sensors`,
   sensor: (id: number) => `/sensors/${id}`,
   sensorReadings: (id: number) => `/sensors/${id}/readings`,
+
+  // Fazenda virtual (simulação dentro do Irriva)
+  simulation: (propertyId: number) => `/properties/${propertyId}/simulation`,
+  simulationStart: (propertyId: number) => `/properties/${propertyId}/simulation/start`,
+  simulationStop: (propertyId: number) => `/properties/${propertyId}/simulation/stop`,
 };

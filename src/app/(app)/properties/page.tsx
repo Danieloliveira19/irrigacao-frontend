@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/toast";
 import { ErrorBox, LoadingCards } from "@/components/common/query-state";
 import { PropertyPicker, useSelectedProperty } from "@/components/common/property-picker";
+import { SimulatedBadge, SimulationCard } from "@/components/simulation/simulation";
 import { cn } from "@/lib/utils";
 import { apiErrorMessage } from "@/lib/api/client";
 import {
@@ -476,6 +477,9 @@ export default function PropertiesPage() {
             <WeatherCard property={property} />
           </div>
 
+          {/* Fazenda virtual (simulação dentro do Irriva) */}
+          <SimulationCard property={property} />
+
           {/* Setores */}
           <div className="flex items-end justify-between gap-4">
             <div>
@@ -597,7 +601,10 @@ export default function PropertiesPage() {
                           <Cpu className="h-5 w-5 text-emerald-700" />
                         </div>
                         <div>
-                          <div className="font-display font-semibold text-foreground">{d.name}</div>
+                          <div className="font-display font-semibold text-foreground flex items-center gap-2">
+                            {d.name}
+                            {d.simulated ? <SimulatedBadge /> : null}
+                          </div>
                           <div className="text-sm text-muted-foreground">
                             {DEVICE_TYPE_LABELS[d.device_type] ?? d.device_type}
                             {d.serial ? ` · Série ${d.serial}` : ""}

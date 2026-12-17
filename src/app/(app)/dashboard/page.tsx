@@ -29,6 +29,7 @@ import {
   weekdayShort,
 } from "@/lib/labels";
 import { RefreshCw } from "lucide-react";
+import { AccountSimulationBanner } from "@/components/simulation/simulation";
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -190,6 +191,8 @@ export default function DashboardPage() {
           {runEngine.isPending ? "Verificando..." : "Verificar irrigação agora"}
         </Button>
       </div>
+
+      <AccountSimulationBanner />
 
       {dashboard.isError ? <ErrorBox error={dashboard.error} onRetry={() => dashboard.refetch()} /> : null}
 

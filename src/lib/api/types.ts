@@ -156,6 +156,8 @@ export type IrrigationEvent = {
   zone_id: number | null;
   volume_liters: number | null;
   volume_source: string | null;
+  /** Decisão sobre leitura da fazenda virtual (dado simulado) */
+  simulated?: boolean;
   created_at: string;
 };
 
@@ -206,6 +208,8 @@ export type WaterReport = {
   irrigations: number;
   irrigations_estimated: number;
   irrigations_without_volume: number;
+  irrigations_simulated?: number;
+  simulated_liters?: number;
   items: WaterReportItem[];
 };
 
@@ -219,6 +223,8 @@ export type Property = {
   longitude: number | null;
   area_ha: number | null;
   timezone: string;
+  /** Fazenda virtual: RUNNING, STOPPED ou null sem simulação */
+  simulation_status?: "RUNNING" | "STOPPED" | null;
   created_at: string | null;
 };
 
@@ -265,6 +271,8 @@ export type Device = {
   status: "ONLINE" | "OFFLINE" | "MAINTENANCE" | string;
   firmware_version: string | null;
   last_seen_at: string | null;
+  /** Equipamento virtual da fazenda simulada */
+  simulated?: boolean;
   created_at: string | null;
 };
 
@@ -288,6 +296,8 @@ export type Sensor = {
   enabled: boolean;
   last_value: number | null;
   last_reading_at: string | null;
+  /** Sensor virtual da fazenda simulada */
+  simulated?: boolean;
   created_at: string | null;
 };
 
@@ -314,7 +324,32 @@ export type SensorReading = {
   rain_mm: number | null;
   temperature_c: number | null;
   flow_liters: number | null;
+  simulated?: boolean;
   created_at: string;
+};
+
+// ---------------- Fazenda virtual (simulação) ----------------
+
+export type SimulationZone = {
+  zone_id: number;
+  name: string | null;
+  moisture_percent: number;
+  threshold_percent: number | null;
+  target_percent: number | null;
+  irrigating: boolean;
+};
+
+export type Simulation = {
+  property_id: number;
+  status: "NONE" | "RUNNING" | "STOPPED";
+  started_at: string | null;
+  sim_time: string | null;
+  can_start: boolean;
+  problems: string[];
+  zones: SimulationZone[];
+  readings: number;
+  irrigations: number;
+  water_liters: number;
 };
 
 export type ForecastDay = {

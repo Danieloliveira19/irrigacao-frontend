@@ -24,6 +24,7 @@ import type {
   SensorReading,
   SensorReadingResult,
   SensorValueIn,
+  Simulation,
   StageTemplate,
   UserPlant,
   WaterReport,
@@ -47,6 +48,9 @@ const FARM_KEYS = [
   ["sensors"],
   ["sensor-readings"],
   ["zones"],
+  ["devices"],
+  ["properties"],
+  ["simulation"],
 ];
 
 function useInvalidateFarm() {
@@ -395,5 +399,50 @@ export function useUpdateProfile() {
       qc.setQueryData(["me"], data);
       localStorage.setItem("me_cache_v1", JSON.stringify(data));
     },
+  });
+}
+
+// ---------------- Fazenda virtual (simulação) ----------------
+
+export function useSimulation(propertyId: number | null | undefined) {
+  return useQuery({
+    queryKey: ["simulation", propertyId],
+    queryFn: () => get<Simulation>(endpoints.simulation(propertyId as number)),
+    enabled: !!propertyId,
+    refetchInterval: 60 * 1000,
+  });
+}
+
+export function useStartSimulation() {
+  const invalidate = useInvalidateFarm();
+  return useMutation({
+    mutationFn: async ({ propertyId, backfillDays }: { propertyId: number; backfillDays: number }) =>
+      (
+        await api.post<Simulation>(
+          endpoints.simulationStart(propertyId),
+          { backfill_days: backfillDays, confirm: true },
+          // Gerar dias de histórico leva alguns segundos
+          { timeout: 120_000 },
+        )
+      ).data,
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useStopSimulation() {
+  const invalidate = useInvalidateFarm();
+  return useMutation({
+    mutationFn: async (propertyId: number) =>
+      (await api.post<Simulation>(endpoints.simulationStop(propertyId))).data,
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useClearSimulation() {
+  const invalidate = useInvalidateFarm();
+  return useMutation({
+    mutationFn: async (propertyId: number) =>
+      (await api.delete(endpoints.simulation(propertyId), { params: { confirm: true } })).data,
+    onSuccess: () => invalidate(),
   });
 }
